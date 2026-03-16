@@ -1,32 +1,67 @@
 /**
+ * Módulo de carousel CSS puro com input[type=radio].
+ * Não injeta nenhum <script> no conteúdo, evitando que o Moodle quebre a navegação ao salvar.
  *
- * @param {*} editor
- * @param {*} edicao
- * @param {*} elemento
+ * @module tiny_componentes/slide
  */
-export function abrirDialogSlide(editor, edicao, elemento) {
+
+import {get_strings as getStrings} from 'core/str';
+
+/**
+ * Abre o diálogo TinyMCE para configurar e inserir um carousel de slides.
+ *
+ * @param {object} editor   - Instância do editor TinyMCE.
+ * @param {boolean} edicao  - Indica se é edição de um carousel existente.
+ * @param {Element} elemento - Elemento DOM do carousel existente (usado apenas quando edicao=true).
+ */
+export async function abrirDialogSlide(editor, edicao, elemento) {
+    const strings = await getStrings([
+        {key: 'dialog_slide',        component: 'tiny_componentes'},
+        {key: 'label_numberslides',  component: 'tiny_componentes'},
+        {key: 'button_cancel',       component: 'tiny_componentes'},
+        {key: 'button_insert',       component: 'tiny_componentes'},
+        {key: 'error_invalidnumber', component: 'tiny_componentes'},
+        {key: 'aria_previousslide',  component: 'tiny_componentes'},
+        {key: 'aria_nextslide',      component: 'tiny_componentes'},
+        {key: 'aria_slidecarousel',  component: 'tiny_componentes'},
+        {key: 'aria_slidecontent',   component: 'tiny_componentes'},
+    ]);
+
+    const [
+        strDialogSlide,
+        strLabelNumberSlides,
+        strButtonCancel,
+        strButtonInsert,
+        strErrorInvalidNumber,
+        strAriaPreviousSlide,
+        strAriaNextSlide,
+        strAriaSlideCarousel,
+        strAriaSlideContent,
+    ] = strings;
+
     let quantidade;
     if (edicao) {
         quantidade = elemento.dataset.quantidade;
     } else {
         quantidade = "1";
     }
+
     editor.windowManager.open({
-        title: "Slides",
+        title: strDialogSlide,
         body: {
             type: "panel",
             items: [
                 {
                     type: "selectbox",
                     name: "numero",
-                    label: "Número de Slides:",
+                    label: strLabelNumberSlides,
                     enabled: true,
                     items: [
-                        { value: "1", text: "1" },
-                        { value: "2", text: "2" },
-                        { value: "3", text: "3" },
-                        { value: "4", text: "4" },
-                        { value: "5", text: "5" },
+                        {value: "1", text: "1"},
+                        {value: "2", text: "2"},
+                        {value: "3", text: "3"},
+                        {value: "4", text: "4"},
+                        {value: "5", text: "5"},
                     ],
                 },
             ],
@@ -37,11 +72,11 @@ export function abrirDialogSlide(editor, edicao, elemento) {
         buttons: [
             {
                 type: "cancel",
-                text: "Cancelar",
+                text: strButtonCancel,
             },
             {
                 type: "submit",
-                text: "Inserir",
+                text: strButtonInsert,
                 primary: true,
             },
         ],
@@ -52,11 +87,14 @@ export function abrirDialogSlide(editor, edicao, elemento) {
                 if (edicao) {
                     elemento.remove();
                 }
-                criaSlide(editor, numero);
+                criaSlide(editor, numero, {
+                    ariaPreviousSlide: strAriaPreviousSlide,
+                    ariaNextSlide: strAriaNextSlide,
+                    ariaSlideCarousel: strAriaSlideCarousel,
+                    ariaSlideContent: strAriaSlideContent,
+                });
             } else {
-                editor.windowManager.alert(
-                    "Por favor, insira um número válido.",
-                );
+                editor.windowManager.alert(strErrorInvalidNumber);
             }
             api.close();
         },
@@ -64,236 +102,191 @@ export function abrirDialogSlide(editor, edicao, elemento) {
 }
 
 /**
+ * Gera um ID único para o carousel, evitando colisões quando há múltiplos slides na página.
  *
- * @param {*} editor
- * @param {*} quantidade
+ * @returns {string} ID único baseado em Date.now().
  */
-function criaSlide(editor, quantidade) {
-    const div = document.createElement("div");
-    div.classList.add("componentes");
-    div.dataset.type = "slides";
-    div.dataset.quantidade = quantidade;
-    div.setAttribute("role", "region");
-    div.setAttribute("aria-roledescription", "carrossel");
-    div.setAttribute("aria-label", "Apresentação de slides");
-    let css = `position: relative; width: 100%; height: auto; overflow: hidden;`;
-    div.style.cssText = css;
+function gerarUid() {
+    return String(Date.now());
+}
 
-    const slideshowContainer = document.createElement("div");
-    slideshowContainer.classList.add("slides");
-    let cssSlideShowContainer = ``;
-    slideshowContainer.style.cssText = cssSlideShowContainer;
+/**
+ * Gera o bloco de CSS do carousel para um UID e quantidade de slides específicos.
+ *
+ * @param {string} uid        - Identificador único do carousel.
+ * @param {number} quantidade - Número de slides.
+ * @returns {string} CSS completo como string.
+ */
+function gerarCss(uid, quantidade) {
+    const linhas = [
+        `.slides-track {`,
+        `    display: flex;`,
+        `    overflow: hidden;`,
+        `    position: relative;`,
+        `    width: 100%;`,
+        `    transition: transform 0.4s ease;`,
+        `}`,
+        `.slide {`,
+        `    min-width: 100%;`,
+        `    flex-shrink: 0;`,
+        `}`,
+        `.slides-nav {`,
+        `    display: flex;`,
+        `    justify-content: space-between;`,
+        `    position: absolute;`,
+        `    top: 40%;`,
+        `    width: 100%;`,
+        `    pointer-events: none;`,
+        `}`,
+        `.slides-prev, .slides-next {`,
+        `    background: rgba(0,0,0,0.5);`,
+        `    color: #fff;`,
+        `    padding: 12px 16px;`,
+        `    cursor: pointer;`,
+        `    pointer-events: all;`,
+        `    font-size: 18px;`,
+        `    user-select: none;`,
+        `    display: none;`,
+        `}`,
+        `.slides-dots {`,
+        `    display: flex;`,
+        `    justify-content: center;`,
+        `    gap: 8px;`,
+        `    padding: 8px 0;`,
+        `}`,
+        `.slides-dot {`,
+        `    width: 10px;`,
+        `    height: 10px;`,
+        `    border-radius: 50%;`,
+        `    background: #ccc;`,
+        `    cursor: pointer;`,
+        `    display: inline-block;`,
+        `}`,
+    ];
 
-    const createSlide = (index) => {
-        const slide = document.createElement("div");
-        slide.classList.add("slide");
-        slide.setAttribute("role", "group");
-        slide.setAttribute("aria-roledescription", "slide");
-        slide.setAttribute("aria-label", `Slide ${index + 1} de ${quantidade}`);
-        slide.style.cssText = "min-width: 100%; flex: 0 0 100%;";
+    for (let i = 1; i <= quantidade; i++) {
+        linhas.push(
+            `#slide-${uid}-${i}:checked ~ .slides-track {`,
+            `    transform: translateX(-${(i - 1) * 100}%);`,
+            `}`,
+        );
 
-        const img = document.createElement("img");
-        img.classList.add("slide-img");
-        img.style.cssText = `min-width: 100%; max-height: 100%; object-fit: cover;`;
-        img.setAttribute("alt", `Conteúdo do slide ${index + 1}`);
-        img.src = "https://moodle.org/theme/moodleorg/pix/academy.jpg";
-        slide.appendChild(img);
-        return slide;
-    };
+        // Destaca o dot ativo
+        linhas.push(
+            `#slide-${uid}-${i}:checked ~ .slides-dots label:nth-child(${i}) {`,
+            `    background: #666;`,
+            `}`,
+        );
 
-    const createPrevAndNext = () => {
-        const prev = document.createElement("button");
-        prev.classList.add("prev");
-        prev.textContent = "❮";
-        prev.setAttribute("type", "button");
-        prev.setAttribute("aria-label", "Slide anterior");
-        prev.style.cssText = `
-            cursor: pointer;
-            position: absolute;
-            top: 40%;
-            left: 0;
-            z-index: 100;
-            color: #FFF;
-            padding: 16px;
-            font-weight: bold;
-            font-size: 20px;
-            background: rgba(0,0,0,0.5);
-            border: none;
-        `;
+        // Exibe o par de setas correto para o slide ativo
+        linhas.push(
+            `#slide-${uid}-${i}:checked ~ .slides-nav .slides-prev-${i},`,
+            `#slide-${uid}-${i}:checked ~ .slides-nav .slides-next-${i} {`,
+            `    display: block;`,
+            `}`,
+        );
 
-        const next = document.createElement("button");
-        next.classList.add("next");
-        next.textContent = "❯";
-        next.setAttribute("type", "button");
-        next.setAttribute("aria-label", "Próximo slide");
-        next.style.cssText = `
-            cursor: pointer;
-            position: absolute;
-            top: 40%;
-            right: 0;
-            z-index: 100;
-            color: #FFF;
-            padding: 16px;
-            font-weight: bold;
-            font-size: 20px;
-            background: rgba(0,0,0,0.5);
-            border: none;
-        `;
+        // Suprime setas dos outros slides
+        for (let j = 1; j <= quantidade; j++) {
+            if (j !== i) {
+                linhas.push(
+                    `#slide-${uid}-${i}:checked ~ .slides-nav .slides-prev-${j},`,
+                    `#slide-${uid}-${i}:checked ~ .slides-nav .slides-next-${j} {`,
+                    `    display: none;`,
+                    `}`,
+                );
+            }
+        }
 
-        return [prev, next];
-    };
-
-    const controls = createPrevAndNext();
-    div.appendChild(controls[0]);
-    div.appendChild(controls[1]);
-
-    let i = 0;
-    while (i < quantidade) {
-        slideshowContainer.appendChild(createSlide(i));
-        i++;
     }
 
-    div.appendChild(slideshowContainer);
+    return linhas.join('\n');
+}
 
-    // Create live region for announcements
-    const liveRegion = document.createElement("div");
-    liveRegion.classList.add("slide-live-region");
-    liveRegion.setAttribute("aria-live", "polite");
-    liveRegion.setAttribute("aria-atomic", "true");
-    liveRegion.style.cssText =
-        "position: absolute; width: 1px; height: 1px; margin: -1px; " +
-        "padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;";
-    div.appendChild(liveRegion);
+/**
+ * Cria o HTML do carousel CSS puro e o insere no editor.
+ *
+ * @param {object} editor     - Instância do editor TinyMCE.
+ * @param {number} quantidade - Número de slides.
+ * @param {object} aria       - Strings de acessibilidade.
+ * @param {string} aria.ariaPreviousSlide  - Label ARIA para seta anterior.
+ * @param {string} aria.ariaNextSlide      - Label ARIA para seta próxima.
+ * @param {string} aria.ariaSlideCarousel  - Label ARIA para a região do carousel.
+ * @param {string} aria.ariaSlideContent   - Label ARIA para cada slide.
+ */
+function criaSlide(editor, quantidade, aria) {
+    const uid = gerarUid();
+    const placeholderSrc =
+        M.cfg.wwwroot + '/lib/editor/tiny/plugins/componentes/pix/slides-placeholder.jpg';
 
-    const createScript = () => {
-        const script = document.createElement("script");
-        script.textContent = `
-            let slideIndex = 1;
-            let timeout;
-            let isPaused = false;
+    const css = gerarCss(uid, quantidade);
 
-            document.addEventListener('DOMContentLoaded', () => {
-                const slidesContainer = document.querySelector('.slides');
-                const prevButton = document.querySelector('.prev');
-                const nextButton = document.querySelector('.next');
-                const slidesComponent = document.querySelector('[data-type="slides"]');
-                const liveRegion = document.querySelector('.slide-live-region');
+    // Monta as partes do HTML como array de strings para evitar innerHTML com dados do usuário
+    const partes = [];
 
-                slidesContainer.style = 'display: flex; transition: transform 0.5s ease;';
+    partes.push(
+        `<div class="componentes"`,
+        ` data-type="slide"`,
+        ` data-quantidade="${quantidade}"`,
+        ` role="region"`,
+        ` aria-label="${aria.ariaSlideCarousel}"`,
+        ` style="position:relative;width:100%;height:auto;">`,
+    );
 
-                // Initialize slides
-                showSlides(slideIndex);
+    // Bloco de estilo
+    partes.push(`<style data-type="style-slides">${css}</style>`);
 
-                // Set up event listeners
-                prevButton.addEventListener('click', () => plusSlides(-1));
-                nextButton.addEventListener('click', () => plusSlides(1));
+    // Inputs de controle (radio)
+    for (let i = 1; i <= quantidade; i++) {
+        const checked = i === 1 ? ' checked' : '';
+        partes.push(
+            `<input type="radio"`,
+            ` name="carousel-${uid}"`,
+            ` id="slide-${uid}-${i}"`,
+            ` class="slide-radio"`,
+            `${checked}`,
+            ` hidden>`,
+        );
+    }
 
-                // Pause on hover or focus within component
-                slidesComponent.addEventListener('mouseenter', pauseSlideshow);
-                slidesComponent.addEventListener('mouseleave', resumeSlideshow);
-                slidesComponent.addEventListener('focusin', pauseSlideshow);
-                slidesComponent.addEventListener('focusout', resumeSlideshow);
+    // Trilha de slides
+    partes.push(`<div class="slides-track">`);
+    for (let i = 1; i <= quantidade; i++) {
+        partes.push(
+            `<div class="slide" role="group" aria-label="${aria.ariaSlideContent} ${i}">`,
+            `<img src="${placeholderSrc}"`,
+            ` alt="${aria.ariaSlideContent} ${i}"`,
+            ` style="width:100%;max-height:400px;object-fit:cover;">`,
+            `</div>`,
+        );
+    }
+    partes.push(`</div>`); // .slides-track
 
-                // Global keyboard navigation when component has focus
-                slidesComponent.addEventListener('keydown', (e) => {
-                    switch (e.key) {
-                        case 'ArrowLeft':
-                            e.preventDefault();
-                            plusSlides(-1);
-                            break;
-                        case 'ArrowRight':
-                            e.preventDefault();
-                            plusSlides(1);
-                            break;
-                        case 'Home':
-                            e.preventDefault();
-                            goToSlide(1);
-                            break;
-                        case 'End':
-                            e.preventDefault();
-                            goToSlide(${quantidade});
-                            break;
-                        case ' ':
-                        case 'Enter':
-                            if (e.target === prevButton) {
-                                e.preventDefault();
-                                plusSlides(-1);
-                            } else if (e.target === nextButton) {
-                                e.preventDefault();
-                                plusSlides(1);
-                            }
-                            break;
-                    }
-                });
+    // Navegação (setas) — um par prev/next por slide, exibido via CSS
+    partes.push(`<div class="slides-nav">`);
+    for (let i = 1; i <= quantidade; i++) {
+        const prev = i === 1 ? quantidade : i - 1;
+        const next = i === quantidade ? 1 : i + 1;
+        partes.push(
+            `<label for="slide-${uid}-${prev}"`,
+            ` class="slides-prev slides-prev-${i}"`,
+            ` aria-label="${aria.ariaPreviousSlide}">&#10094;</label>`,
+            `<label for="slide-${uid}-${next}"`,
+            ` class="slides-next slides-next-${i}"`,
+            ` aria-label="${aria.ariaNextSlide}">&#10095;</label>`,
+        );
+    }
+    partes.push(`</div>`); // .slides-nav
 
-                // Start the slideshow
-                timeout = setTimeout(() => {
-                    if (!isPaused) plusSlides(1);
-                }, 5000);
+    // Indicadores (dots)
+    partes.push(`<div class="slides-dots">`);
+    for (let i = 1; i <= quantidade; i++) {
+        partes.push(`<label for="slide-${uid}-${i}" class="slides-dot"></label>`);
+    }
+    partes.push(`</div>`); // .slides-dots
 
-                function pauseSlideshow() {
-                    isPaused = true;
-                    clearTimeout(timeout);
-                }
+    partes.push(`</div>`); // .componentes
 
-                function resumeSlideshow() {
-                    if (!slidesComponent.contains(document.activeElement)) {
-                        isPaused = false;
-                        timeout = setTimeout(() => {
-                            if (!isPaused) plusSlides(1);
-                        }, 5000);
-                    }
-                }
-
-                function announceSlide() {
-                    liveRegion.textContent = \`Slide \${slideIndex} de ${quantidade}\`;
-                }
-            });
-
-            function goToSlide(n) {
-                clearTimeout(timeout);
-                showSlides(slideIndex = n);
-            }
-
-            function plusSlides(n) {
-                clearTimeout(timeout);
-                showSlides(slideIndex += n);
-            }
-
-            function showSlides(n) {
-                if (n > ${quantidade}) {slideIndex = 1}
-                if (n < 1) {slideIndex = ${quantidade}}
-
-                const slides = document.querySelector('.slides');
-                const allSlides = document.querySelectorAll('.slide');
-
-                // Set aria-current only on the active slide
-                allSlides.forEach((slide, index) => {
-                    if (index === slideIndex - 1) {
-                        slide.setAttribute('aria-current', 'true');
-                    } else {
-                        slide.removeAttribute('aria-current');
-                    }
-                });
-
-                slides.style.transform = 'translateX(' + (-(slideIndex - 1) * 100) + '%)';
-
-                // Update live region to announce current slide
-                const liveRegion = document.querySelector('.slide-live-region');
-                if (liveRegion) {
-                    liveRegion.textContent = \`Slide \${slideIndex} de ${quantidade}\`;
-                }
-
-                // Restart timeout if not paused
-                if (!isPaused) {
-                    timeout = setTimeout(() => plusSlides(1), 5000);
-                }
-            }
-        `;
-        return script;
-    };
-
-    div.appendChild(createScript());
-    const html = div.outerHTML;
-    editor.insertContent(html + "<br/>");
+    const html = partes.join('');
+    editor.insertContent(html + '<br/>');
 }

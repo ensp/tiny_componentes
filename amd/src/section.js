@@ -1,3 +1,6 @@
+import {get_strings as getStrings} from 'core/str';
+import {insertComponent} from './helpers';
+
 /**
  *
  * @param {*} editor
@@ -5,12 +8,35 @@
  * @param {*} elemento
  * @param {*} posicaoDefault - posição padrão para uma nova seção ('acima', 'abaixo', ou 'mesmo')
  */
-export function abrirDialogSection(
+export async function abrirDialogSection(
     editor,
     edicao,
     elemento,
     posicaoDefault = "abaixo",
 ) {
+    const strings = await getStrings([
+        {key: 'dialog_section',        component: 'tiny_componentes'},
+        {key: 'label_initialscreen',   component: 'tiny_componentes'},
+        {key: 'label_backgroundcolor', component: 'tiny_componentes'},
+        {key: 'label_fontcolor',       component: 'tiny_componentes'},
+        {key: 'label_titlecolor',      component: 'tiny_componentes'},
+        {key: 'label_wavedivider',     component: 'tiny_componentes'},
+        {key: 'label_backgroundimage', component: 'tiny_componentes'},
+        {key: 'label_sectionposition', component: 'tiny_componentes'},
+        {key: 'position_below',        component: 'tiny_componentes'},
+        {key: 'position_above',        component: 'tiny_componentes'},
+        {key: 'button_cancel',         component: 'tiny_componentes'},
+        {key: 'button_insert',         component: 'tiny_componentes'},
+        {key: 'default_sectiontitle',  component: 'tiny_componentes'},
+        {key: 'default_loremtext',     component: 'tiny_componentes'},
+    ]);
+    const [
+        dialogTitle, labelInitialScreen, labelBgColor, labelFontColor,
+        labelTitleColor, labelWaveDivider, labelBgImage, labelPosition,
+        posBelow, posAbove, buttonCancel, buttonInsert,
+        defaultSectionTitle, defaultLoremText,
+    ] = strings;
+
     let inicial = false;
     let color;
     let fontColor;
@@ -30,17 +56,14 @@ export function abrirDialogSection(
         bgImage = elemento.dataset.bgImage || "";
         conteudoHeader =
             elemento.querySelector(".section-header")?.innerHTML ||
-            "Titulo da Seção";
+            defaultSectionTitle;
         let allElements = elemento.querySelectorAll(".section-content-html");
         if (allElements.length > 0) {
             allElements.forEach((element) => {
                 conteudo.push(element.innerHTML);
             });
         } else {
-            conteudo = [
-                "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
-                    "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-            ];
+            conteudo = [defaultLoremText];
         }
         // Store the previous sibling for reference when re-inserting
         elementoAnterior = elemento.previousElementSibling;
@@ -50,11 +73,8 @@ export function abrirDialogSection(
         titleColor = "";
         bgImage = "";
         onda = false;
-        conteudoHeader = "Lorem Ipsum";
-        conteudo = [
-            "Lorem ipsum dolor sit amet, consectetur adipiscing elit. " +
-                "Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
-        ];
+        conteudoHeader = defaultSectionTitle;
+        conteudo = [defaultLoremText];
     }
 
     // For editing, we don't need to consider the posicaoDefault parameter
@@ -79,38 +99,38 @@ export function abrirDialogSection(
         {
             type: "checkbox",
             name: "inicial",
-            label: "É tela inicial",
+            label: labelInitialScreen,
             enabled: true,
         },
         {
             type: "colorinput",
             name: "colorinput",
-            label: "Cor de fundo:",
+            label: labelBgColor,
             enabled: true,
         },
         {
             type: "colorinput",
             name: "fontcolorinput",
-            label: "Cor da fonte:",
+            label: labelFontColor,
             enabled: true,
         },
         {
             type: "colorinput",
             name: "titlecolorinput",
-            label: "Cor da titulo:",
+            label: labelTitleColor,
             enabled: true,
         },
         {
             type: "checkbox",
             name: "onda",
-            label: "Onda na divisão",
+            label: labelWaveDivider,
             enabled: true,
         },
         {
             type: "urlinput",
             name: "src",
             filetype: "image",
-            label: "Imagem de fundo",
+            label: labelBgImage,
             enabled: true,
         },
     ];
@@ -121,16 +141,16 @@ export function abrirDialogSection(
         dialogItems.push({
             type: "selectbox", // Using selectbox instead of radio
             name: "posicao",
-            label: "Posição da seção",
+            label: labelPosition,
             items: [
-                { text: "Abaixo do conteúdo atual", value: "abaixo" },
-                { text: "Acima do conteúdo atual", value: "acima" },
+                { text: posBelow, value: "abaixo" },
+                { text: posAbove, value: "acima" },
             ],
         });
     }
 
     editor.windowManager.open({
-        title: "Seções",
+        title: dialogTitle,
         body: {
             type: "panel",
             items: dialogItems,
@@ -139,11 +159,11 @@ export function abrirDialogSection(
         buttons: [
             {
                 type: "cancel",
-                text: "Cancelar",
+                text: buttonCancel,
             },
             {
                 type: "submit",
-                text: "Inserir",
+                text: buttonInsert,
                 primary: true,
             },
         ],
@@ -328,7 +348,7 @@ function criaSection(
     sectionContent.appendChild(sectionContentHtml);
     div.appendChild(sectionContent);
     const wave = document.createElement("div");
-    wave.dataset.type = "section-diviser";
+    wave.dataset.type = "section-divider";
     let waveCss = `
         width: 100%;
         position: absolute;
@@ -346,56 +366,6 @@ function criaSection(
     if (onda) {
         div.appendChild(wave);
     }
-    const html = div.outerHTML;
-    const body = editor.getBody();
-    const fragment = editor.dom.createFragment(html);
 
-    // Determine where to insert the section based on the position parameter
-    if (posicao === "acima") {
-        // Look for the current section component
-        const currentSection = editor.selection
-            .getNode()
-            .closest('[data-type="section"]');
-
-        if (currentSection) {
-            // Insert before the current section
-            body.insertBefore(fragment, currentSection);
-        } else if (body.firstChild) {
-            // If no section is selected, insert at the beginning of the editor content
-            body.insertBefore(fragment, body.firstChild);
-        } else {
-            body.appendChild(fragment);
-        }
-    } else if (posicao === "mesmo" && elementoAnterior) {
-        // Insert after the stored reference element
-        if (elementoAnterior.nextSibling) {
-            body.insertBefore(fragment, elementoAnterior.nextSibling);
-        } else {
-            body.appendChild(fragment);
-        }
-    } else if (posicao === "abaixo") {
-        // Look for the current section component
-        const currentSection = editor.selection
-            .getNode()
-            .closest('[data-type="section"]');
-
-        if (currentSection) {
-            // Insert after the current section
-            if (currentSection.nextSibling) {
-                body.insertBefore(fragment, currentSection.nextSibling);
-            } else {
-                body.appendChild(fragment);
-            }
-        } else {
-            // If no section is selected, insert at the end of the editor content
-            body.appendChild(fragment);
-        }
-    } else {
-        // Default: insert at the end of the editor content
-        body.appendChild(fragment);
-    }
-
-    // Move cursor to the end of the inserted section
-    editor.selection.select(body, true);
-    editor.selection.collapse(false);
+    insertComponent(editor, div.outerHTML, posicao, elementoAnterior);
 }

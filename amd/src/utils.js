@@ -36,25 +36,14 @@ export function insereOuAlteraEstilo(
  * @param {boolean} dropShadow - Whether to add drop shadow
  * @param {string} imgMargin - The image margin value
  */
-function insereEstilo(
-    editor,
-    borderRadius = "0px",
-    dropShadow = false,
-    imgMargin = "1.25rem",
-) {
-    const div = document.createElement("div");
+function insereEstilo(editor, borderRadius = "0px", dropShadow = false, imgMargin = "1.25rem") {
     const styleElement = document.createElement("style");
     styleElement.dataset.type = "style-componentes";
     styleElement.dataset.borderRadius = borderRadius;
     styleElement.dataset.dropShadow = dropShadow;
     styleElement.dataset.imgMargin = imgMargin;
-    styleElement.textContent = gerarConteudoEstilo(
-        borderRadius,
-        dropShadow,
-        imgMargin,
-    );
-    div.appendChild(styleElement);
-    editor.setContent(editor.getContent() + div.innerHTML);
+    styleElement.textContent = gerarConteudoEstilo(borderRadius, dropShadow, imgMargin);
+    editor.getBody().appendChild(styleElement);
 }
 
 /**

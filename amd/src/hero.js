@@ -1,3 +1,6 @@
+import {get_strings as getStrings} from 'core/str';
+import {insertComponent} from './helpers';
+
 /**
  *
  * @param {*} editor
@@ -5,12 +8,24 @@
  * @param {*} elemento
  * @param {*} posicaoDefault - posição padrão para uma nova seção ('acima', 'abaixo', ou 'mesmo')
  */
-export function abrirDialogHero(
+export async function abrirDialogHero(
     editor,
     edicao,
     elemento,
     posicaoDefault = "abaixo",
 ) {
+    const strings = await getStrings([
+        {key: 'dialog_hero',           component: 'tiny_componentes'},
+        {key: 'label_backgroundcolor', component: 'tiny_componentes'},
+        {key: 'label_backgroundimage', component: 'tiny_componentes'},
+        {key: 'label_sectionposition', component: 'tiny_componentes'},
+        {key: 'position_below',        component: 'tiny_componentes'},
+        {key: 'position_above',        component: 'tiny_componentes'},
+        {key: 'button_cancel',         component: 'tiny_componentes'},
+        {key: 'button_insert',         component: 'tiny_componentes'},
+    ]);
+    const [dialogTitle, labelBgColor, labelBgImage, labelPosition, posBelow, posAbove, buttonCancel, buttonInsert] = strings;
+
     let color;
 
     let bgImage;
@@ -39,14 +54,14 @@ export function abrirDialogHero(
         {
             type: "colorinput",
             name: "colorinput",
-            label: "Cor de fundo:",
+            label: labelBgColor,
             enabled: true,
         },
         {
             type: "urlinput",
             name: "src",
             filetype: "image",
-            label: "Imagem de fundo",
+            label: labelBgImage,
             enabled: true,
         },
     ];
@@ -55,16 +70,16 @@ export function abrirDialogHero(
         dialogItems.push({
             type: "selectbox", // Using selectbox instead of radio
             name: "posicao",
-            label: "Posição da seção",
+            label: labelPosition,
             items: [
-                {text: "Abaixo do conteúdo atual", value: "abaixo"},
-                {text: "Acima do conteúdo atual", value: "acima"},
+                {text: posBelow, value: "abaixo"},
+                {text: posAbove, value: "acima"},
             ],
         });
     }
 
     editor.windowManager.open({
-        title: "Seções",
+        title: dialogTitle,
         body: {
             type: "panel",
             items: dialogItems,
@@ -73,11 +88,11 @@ export function abrirDialogHero(
         buttons: [
             {
                 type: "cancel",
-                text: "Cancelar",
+                text: buttonCancel,
             },
             {
                 type: "submit",
-                text: "Inserir",
+                text: buttonInsert,
                 primary: true,
             },
         ],
@@ -127,7 +142,7 @@ function criaSection(
 ) {
     const div = document.createElement("div");
     div.classList.add("componentes");
-    div.dataset.type = "section";
+    div.dataset.type = "hero";
     div.dataset.color = color;
     div.dataset.bgImage = bgImage || "";
     let css = `
@@ -148,56 +163,5 @@ function criaSection(
     }
     div.style.cssText = css;
 
-    const html = div.outerHTML;
-    const body = editor.getBody();
-    const fragment = editor.dom.createFragment(html);
-
-    // Determine where to insert the section based on the position parameter
-    if (posicao === "acima") {
-        // Look for the current section component
-        const currentSection = editor.selection
-            .getNode()
-            .closest('[data-type="section"]');
-
-        if (currentSection) {
-            // Insert before the current section
-            body.insertBefore(fragment, currentSection);
-        } else if (body.firstChild) {
-            // If no section is selected, insert at the beginning of the editor content
-            body.insertBefore(fragment, body.firstChild);
-        } else {
-            body.appendChild(fragment);
-        }
-    } else if (posicao === "mesmo" && elementoAnterior) {
-        // Insert after the stored reference element
-        if (elementoAnterior.nextSibling) {
-            body.insertBefore(fragment, elementoAnterior.nextSibling);
-        } else {
-            body.appendChild(fragment);
-        }
-    } else if (posicao === "abaixo") {
-        // Look for the current section component
-        const currentSection = editor.selection
-            .getNode()
-            .closest('[data-type="section"]');
-
-        if (currentSection) {
-            // Insert after the current section
-            if (currentSection.nextSibling) {
-                body.insertBefore(fragment, currentSection.nextSibling);
-            } else {
-                body.appendChild(fragment);
-            }
-        } else {
-            // If no section is selected, insert at the end of the editor content
-            body.appendChild(fragment);
-        }
-    } else {
-        // Default: insert at the end of the editor content
-        body.appendChild(fragment);
-    }
-
-    // Move cursor to the end of the inserted section
-    editor.selection.select(body, true);
-    editor.selection.collapse(false);
+    insertComponent(editor, div.outerHTML, posicao, elementoAnterior);
 }

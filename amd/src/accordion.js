@@ -43,15 +43,12 @@ export async function abrirDialogAccordion(editor, edicao, elemento) {
         color = elemento.dataset.color;
         fontColor = elemento.dataset.fontColor;
 
-        const accordionWrappers =
-            elemento.querySelectorAll(".accordion-wrapper");
-        accordionWrappers.forEach((wrapper) => {
-            const titleElement = wrapper.previousElementSibling;
-            const contentElement = wrapper.querySelector("div");
+        const accordionItems = elemento.querySelectorAll(".accordion-item");
+        accordionItems.forEach((item) => {
+            const titleElement = item.querySelector(".accordion-summary");
+            const contentElement = item.querySelector(".accordion-content");
             conteudos.push({
-                titulo: titleElement
-                    ? titleElement.querySelector("div").textContent
-                    : defaultTitle,
+                titulo: titleElement ? titleElement.textContent : defaultTitle,
                 conteudo: contentElement
                     ? contentElement.textContent
                     : defaultLoremText,
@@ -138,12 +135,13 @@ export async function abrirDialogAccordion(editor, edicao, elemento) {
 }
 
 /**
- * Creates an accordion component with the specified parameters
+ * Creates an accordion component using native <details>/<summary> HTML elements
+ * with CSS animation — no <script> tags injected into the content.
  *
  * @param {Object} editor - TinyMCE editor instance
  * @param {number} quantidade - Number of accordion items to create
- * @param {string} color - Background color for accordion headers
- * @param {string} fontColor - Font color for accordion headers
+ * @param {string} color - Background color for accordion items
+ * @param {string} fontColor - Font color for accordion items
  * @param {Array<{titulo: string, conteudo: string}>} conteudos - Array of content for each accordion item
  * @param {string} defaultTitle - Default title text
  * @param {string} defaultLoremText - Default content text
@@ -164,144 +162,35 @@ function criaAccordion(
     div.dataset.color = color;
     div.dataset.fontColor = fontColor;
 
-    const css = `
-        border: 1px solid #ccc;
-        margin: 10px;
-        background-color: ${color};
-        border-radius: 20px;
-        padding: 0px;
-    `;
-    div.style.cssText = css;
-
-    const createArrow = (fontColor) => {
-        const svg = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "svg",
-        );
-        svg.setAttribute("width", "24");
-        svg.setAttribute("height", "24");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("fill", "none");
-        svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-
-        const path = document.createElementNS(
-            "http://www.w3.org/2000/svg",
-            "path",
-        );
-        path.setAttribute("d", "M7 10l5 5 5-5H7z");
-        path.setAttribute("fill", fontColor);
-        path.setAttribute("fill-opacity", "0.54");
-        path.setAttribute("stroke", fontColor);
-        path.setAttribute("stroke-width", "2");
-        path.setAttribute("stroke-linecap", "round");
-        path.setAttribute("stroke-linejoin", "round");
-        svg.appendChild(path);
-
-        const svgWrapper = document.createElement("div");
-        svgWrapper.style.cssText = `
-            width: 24px;
-            height: 24px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-right: 10px;
-            cursor: pointer;
-        `;
-        svgWrapper.appendChild(svg);
-        return svgWrapper;
-    };
-
-    const createTitle = (titulo) => {
-        const titleDiv = document.createElement("div");
-        titleDiv.setAttribute("role", "button");
-        titleDiv.setAttribute("tabindex", "0");
-        titleDiv.setAttribute("aria-expanded", "false");
-        titleDiv.style.cssText = `
-            padding: 0px;
+    // Inject animation styles as the first child of the wrapper.
+    // Uses data-type="style-accordion" to avoid duplication.
+    const style = document.createElement("style");
+    style.dataset.type = "style-accordion";
+    style.textContent = `
+        .accordion-item { border-top: 1px solid #ccc; }
+        .accordion-item:first-of-type { border-top: none; }
+        .accordion-item > .accordion-content {
+            overflow: hidden;
+            padding: 0 20px;
+            max-height: 0;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+        .accordion-item[open] > .accordion-content {
+            max-height: 9999px;
+            padding: 20px;
+        }
+        .accordion-summary {
+            padding: 15px 20px;
             cursor: pointer;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            color: ${fontColor};
-        `;
-        const spanTitulo = document.createElement("div");
-        spanTitulo.textContent = titulo;
-        spanTitulo.style.cssText = `margin: 20px;`;
-        titleDiv.appendChild(spanTitulo);
-        titleDiv.appendChild(createArrow(fontColor));
-        return titleDiv;
-    };
-
-    const createWrapper = (conteudo, last) => {
-        const wrapper = document.createElement("div");
-        wrapper.classList.add("accordion-wrapper");
-        wrapper.style.cssText = `
-            height: 0;
-            overflow: hidden;
-            transition: height 0.3s ease-in-out;
-            ${!last ? "border-top: 1px solid #ccc;" : ""}
-        `;
-
-        const conteudoDiv = document.createElement("div");
-        conteudoDiv.style.cssText = `
-            padding: 20px;
-            background-color: #ffffff;
-            ${last ? "border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;" : ""}
-        `;
-        conteudoDiv.textContent = conteudo;
-        wrapper.appendChild(conteudoDiv);
-
-        if (!document.querySelector("#styleToHaveTheWrapperOpen")) {
-            const styleToHaveTheWrapperOpen = document.createElement("style");
-            styleToHaveTheWrapperOpen.id = "styleToHaveTheWrapperOpen";
-            styleToHaveTheWrapperOpen.textContent = `
-                body[id='tinymce'] .accordion-wrapper {
-                    height: auto !important;
-                    overflow: visible;
-                    transition: height 0.3s ease-in-out;
-                }
-            `;
-            wrapper.appendChild(styleToHaveTheWrapperOpen);
+            list-style: none;
+            user-select: none;
         }
-
-        return wrapper;
-    };
-
-    const createScript = () => {
-        const script = document.createElement("script");
-        script.textContent = `
-            (function() {
-                const accordionTitle = document.currentScript.previousElementSibling.previousElementSibling;
-
-                function toggleAccordion() {
-                    const divTeste = accordionTitle.nextElementSibling.children[0];
-                    const calculatedHeight = window.getComputedStyle(divTeste).height;
-
-                    if (accordionTitle.nextElementSibling.style.height.trim() == "0px") {
-                        accordionTitle.nextElementSibling.style.height = calculatedHeight;
-                        accordionTitle.children[1].style.transform = "rotate(180deg)";
-                        accordionTitle.children[1].style.transition = "transform 0.3s ease-in-out";
-                        accordionTitle.setAttribute("aria-expanded", "true");
-                    } else {
-                        accordionTitle.nextElementSibling.style.height = "0px";
-                        accordionTitle.children[1].style.transform = "rotate(0deg)";
-                        accordionTitle.children[1].style.transition = "transform 0.3s ease-in-out";
-                        accordionTitle.setAttribute("aria-expanded", "false");
-                    }
-                }
-
-                accordionTitle.addEventListener("click", toggleAccordion);
-
-                accordionTitle.addEventListener("keydown", function(e) {
-                    if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleAccordion();
-                    }
-                });
-            })();
-        `;
-        return script;
-    };
+        .accordion-summary::-webkit-details-marker { display: none; }
+    `;
+    div.appendChild(style);
 
     if (conteudos.length > quantidade) {
         conteudos = conteudos.slice(0, quantidade);
@@ -314,20 +203,26 @@ function criaAccordion(
         });
     }
 
-    let i = 0;
-    while (i < quantidade) {
-        let last = false;
-        if (i == quantidade - 1) {
-            last = true;
-        }
-
+    for (let i = 0; i < quantidade; i++) {
         const titulo = conteudos[i].titulo;
         const conteudo = conteudos[i].conteudo;
 
-        div.appendChild(createTitle(titulo));
-        div.appendChild(createWrapper(conteudo, last));
-        div.appendChild(createScript());
-        i++;
+        const details = document.createElement("details");
+        details.classList.add("accordion-item");
+        details.style.backgroundColor = color || "";
+        details.style.color = fontColor || "";
+
+        const summary = document.createElement("summary");
+        summary.classList.add("accordion-summary");
+        summary.textContent = titulo;
+
+        const contentDiv = document.createElement("div");
+        contentDiv.classList.add("accordion-content");
+        contentDiv.textContent = conteudo;
+
+        details.appendChild(summary);
+        details.appendChild(contentDiv);
+        div.appendChild(details);
     }
 
     const html = div.outerHTML;

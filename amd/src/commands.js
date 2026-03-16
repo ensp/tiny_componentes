@@ -92,7 +92,7 @@ export const getSetupCommands = async() => {
         });
 
         editor.ui.registry.addButton("tiny_componentes_up", {
-            text: "⬆️",
+            text: tooltipMoveUp,
             tooltip: tooltipMoveUp,
             onAction: () => {
                 moverComponente(editor, "up");
@@ -100,7 +100,7 @@ export const getSetupCommands = async() => {
         });
 
         editor.ui.registry.addButton("tiny_componentes_down", {
-            text: "⬇️",
+            text: tooltipMoveDown,
             tooltip: tooltipMoveDown,
             onAction: () => {
                 moverComponente(editor, "down");

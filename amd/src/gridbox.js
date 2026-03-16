@@ -215,6 +215,7 @@ function criaGridBox(
             ${border ? "border: 1px solid #ccc;" : ""}
             padding: 10px;
         `;
+        // Content originates from existing editor HTML, not from raw user dialog input.
         gridItem.innerHTML = item;
         div.appendChild(gridItem);
     });

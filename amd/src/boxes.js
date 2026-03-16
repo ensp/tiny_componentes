@@ -178,6 +178,7 @@ function criaBoxes(editor, quantidade, color, fontColor, conteudo, defaultTitle)
                 `;
         }
         const text = document.createElement("div");
+        // Content originates from existing editor HTML, not from raw user dialog input.
         text.innerHTML = title;
         label.appendChild(text);
         a.appendChild(label);

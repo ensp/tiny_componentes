@@ -1,4 +1,5 @@
 import {get_strings as getStrings} from 'core/str';
+import {sanitizeHref, escapeHtml} from './helpers';
 
 /**
  *
@@ -37,7 +38,7 @@ export async function abrirDialogButton(editor, edicao, elemento) {
     if (edicao) {
         color = elemento.dataset.color;
         fontColor = elemento.dataset.fontColor;
-        conteudo = elemento.dataset.conteudo.textContent;
+        conteudo = elemento.dataset.conteudo;
         link = elemento.dataset.link;
     } else {
         color = "";
@@ -102,7 +103,7 @@ export async function abrirDialogButton(editor, edicao, elemento) {
             if (edicao) {
                 elemento.remove();
             }
-            criaBoxes(editor, color, fontColor, conteudo, link);
+            criaButton(editor, color, fontColor, conteudo, link);
 
             api.close();
         },
@@ -117,7 +118,7 @@ export async function abrirDialogButton(editor, edicao, elemento) {
  * @param {*} conteudo
  * @param {*} link
  */
-function criaBoxes(editor, color, fontColor, conteudo, link) {
+function criaButton(editor, color, fontColor, conteudo, link) {
     const div = document.createElement("div");
     div.classList.add("componentes");
     div.dataset.type = "button";
@@ -125,10 +126,11 @@ function criaBoxes(editor, color, fontColor, conteudo, link) {
     div.dataset.fontColor = fontColor;
     div.dataset.link = link;
     div.dataset.conteudo = conteudo;
+    const safeLink = sanitizeHref(link);
     div.innerHTML =
-        `<a href="${link}" style="margin : 10px; display : inline-block; ` +
-        `background-color:${color}; color:${fontColor}; border : 0px; padding : 4px; ` +
-        `border-radius : 10px">${conteudo}</a>`;
+        `<a href="${safeLink}" style="margin: 10px; display: inline-block; ` +
+        `background-color: ${color}; color: ${fontColor}; border: 0px; padding: 4px; ` +
+        `border-radius: 10px">${escapeHtml(conteudo)}</a>`;
 
     const html = div.outerHTML;
     editor.insertContent(html + "<br/>");
